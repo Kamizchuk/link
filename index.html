@@ -47,7 +47,6 @@
             overflow-y: auto;
             padding: 24px 0;
             position: relative;
-            perspective: 1200px;
         }
 
         body::before {
@@ -114,6 +113,7 @@
             -webkit-backdrop-filter: blur(22px);
             cursor: pointer;
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
             transition: opacity 0.75s var(--ease-liquid), visibility 0.75s ease;
         }
 
@@ -642,4 +642,381 @@
     </div>
 
     <!-- Основная карточка профиля -->
-    <div class="container"
+    <div class="container" id="mainContainer">
+        <span class="corner-cross cross-tl">✠</span>
+        <span class="corner-cross cross-tr">✠</span>
+        <span class="corner-cross cross-bl">✠</span>
+        <span class="corner-cross cross-br">✠</span>
+
+        <div class="title-wrapper">
+            <span class="title-cross">♰</span>
+            <h1 id="titleName">kamizchuk</h1>
+            <span class="title-cross">♰</span>
+        </div>
+
+        <div class="links-grid">
+            <a href="https://steamcommunity.com/id/kamizchuk/" target="_blank" rel="noopener noreferrer" class="link-item">
+                <i class="fab fa-steam-symbol"></i> Steam
+            </a>
+            <a href="https://t.me/kamizchuk" target="_blank" rel="noopener noreferrer" class="link-item">
+                <i class="fab fa-telegram-plane"></i> Telegram
+            </a>
+            <a href="https://youtube.com/@kamizchuk?si=OacBrP33uK_nkmfv" target="_blank" rel="noopener noreferrer" class="link-item">
+                <i class="fab fa-youtube"></i> YouTube
+            </a>
+            <a href="https://discord.com/users/1226305136582856896" target="_blank" rel="noopener noreferrer" class="link-item">
+                <i class="fab fa-discord"></i> Discord
+            </a>
+            <a href="https://nude-moon.org/perevod/kamizu_kun" target="_blank" rel="noopener noreferrer" class="link-item featured">
+                <i class="fas fa-torii-gate"></i> Manga Translation
+            </a>
+        </div>
+
+        <div class="music-box" id="musicBox">
+            <img src="cover.jpg" alt="Cover" class="cover-art" onerror="this.src='https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=200&auto=format&fit=crop'">
+            
+            <div class="player-controls">
+                <div class="track-header">
+                    <div class="track-name" title="Cannibalism">Cannibalism</div>
+                    <div class="eq-bars" aria-hidden="true">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+                
+                <input type="range" class="slider-common progress-slider" id="progressSlider" min="0" max="100" value="0" step="0.1">
+                
+                <div class="bottom-controls">
+                    <div class="left-controls">
+                        <button class="play-btn" id="playBtn" aria-label="Play/Pause">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <div class="time-text">
+                            <span id="currentTime">00:00</span> / <span id="durationTime">00:00</span>
+                        </div>
+                    </div>
+                    
+                    <div class="volume-box">
+                        <i class="fas fa-volume-up" id="volumeIcon" title="Mute"></i>
+                        <input type="range" class="slider-common volume-slider" id="volumeSlider" min="0" max="1" step="0.01" value="0.5">
+                    </div>
+                </div>
+
+                <audio id="audioElement" preload="auto" loop>
+                    <source src="cannibalism.mp3" type="audio/mpeg">
+                </audio>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. АНИМАЦИЯ ВКЛАДКИ (Печать kamizu) ---
+        const targetTitle = "kamizu";
+        let charIndex = 0;
+        let isDeleting = false;
+
+        function typeTitle() {
+            if (!isDeleting) {
+                charIndex++;
+                document.title = targetTitle.substring(0, charIndex);
+                if (charIndex === targetTitle.length) {
+                    isDeleting = true;
+                    setTimeout(typeTitle, 1400);
+                    return;
+                }
+            } else {
+                charIndex--;
+                document.title = targetTitle.substring(0, charIndex) || "_";
+                if (charIndex === 0) {
+                    isDeleting = false;
+                    setTimeout(typeTitle, 400);
+                    return;
+                }
+            }
+            setTimeout(typeTitle, isDeleting ? 140 : 220);
+        }
+        typeTitle();
+
+        // --- 2. ЭКРАН ВХОДА И ЗАПУСК ---
+        const entryOverlay = document.getElementById('entryOverlay');
+        const mainContainer = document.getElementById('mainContainer');
+        const musicBox = document.getElementById('musicBox');
+        const audio = document.getElementById('audioElement');
+        const playBtn = document.getElementById('playBtn');
+        const progressSlider = document.getElementById('progressSlider');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const volumeIcon = document.getElementById('volumeIcon');
+        const currentTimeEl = document.getElementById('currentTime');
+        const durationTimeEl = document.getElementById('durationTime');
+
+        let hasEntered = false;
+
+        function enterSite() {
+            if (hasEntered) return;
+            hasEntered = true;
+
+            entryOverlay.classList.add('hidden');
+            mainContainer.classList.add('visible');
+
+            setTimeout(() => {
+                mainContainer.classList.add('entered');
+            }, 950);
+
+            audio.play().catch(() => {});
+        }
+
+        entryOverlay.addEventListener('click', enterSite);
+        entryOverlay.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            enterSite();
+        }, { passive: false });
+
+        // --- 3. БЛИК ЖИДКОГО СТЕКЛА И 3D-НАКЛОН ---
+        const supportsHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+        if (supportsHover) {
+            mainContainer.addEventListener('mousemove', (e) => {
+                if (!mainContainer.classList.contains('entered')) return;
+
+                const rect = mainContainer.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                mainContainer.style.setProperty('--mouse-x', `${x}px`);
+                mainContainer.style.setProperty('--mouse-y', `${y}px`);
+
+                const rotateY = ((x / rect.width) - 0.5) * 9;
+                const rotateX = ((y / rect.height) - 0.5) * -9;
+                mainContainer.style.transform = `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+            });
+
+            mainContainer.addEventListener('mouseleave', () => {
+                if (!mainContainer.classList.contains('entered')) return;
+                mainContainer.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg)';
+            });
+        }
+
+        // --- 4. МЕДИАПЛЕЕР И ГОРЯЧИЕ КЛАВИШИ ---
+        let isDragging = false;
+        let prevVolume = 0.5;
+
+        function updateSliderFill(slider) {
+            const min = parseFloat(slider.min) || 0;
+            const max = parseFloat(slider.max) || 100;
+            const val = parseFloat(slider.value) || 0;
+            const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+            slider.style.setProperty('--fill', `${pct}%`);
+        }
+
+        function formatTime(sec) {
+            if (isNaN(sec) || sec < 0) return "00:00";
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+        }
+
+        function syncDuration() {
+            if (!isNaN(audio.duration) && audio.duration > 0) {
+                durationTimeEl.textContent = formatTime(audio.duration);
+                progressSlider.max = audio.duration;
+                updateSliderFill(progressSlider);
+            }
+        }
+
+        audio.volume = volumeSlider.value;
+        updateSliderFill(volumeSlider);
+        updateSliderFill(progressSlider);
+
+        if (audio.readyState >= 1) syncDuration();
+        audio.addEventListener('loadedmetadata', syncDuration);
+
+        audio.addEventListener('timeupdate', () => {
+            if (!isDragging) {
+                currentTimeEl.textContent = formatTime(audio.currentTime);
+                progressSlider.value = audio.currentTime;
+                updateSliderFill(progressSlider);
+            }
+        });
+
+        progressSlider.addEventListener('pointerdown', () => {
+            isDragging = true;
+        });
+
+        progressSlider.addEventListener('input', () => {
+            currentTimeEl.textContent = formatTime(progressSlider.value);
+            updateSliderFill(progressSlider);
+        });
+
+        function finishSeek() {
+            if (!isDragging) return;
+            audio.currentTime = progressSlider.value;
+            isDragging = false;
+        }
+
+        window.addEventListener('pointerup', finishSeek);
+        progressSlider.addEventListener('change', () => {
+            audio.currentTime = progressSlider.value;
+            updateSliderFill(progressSlider);
+        });
+
+        function updateVolumeUI() {
+            volumeSlider.value = audio.volume;
+            updateSliderFill(volumeSlider);
+            if (audio.volume === 0) {
+                volumeIcon.className = "fas fa-volume-mute";
+            } else if (audio.volume < 0.5) {
+                volumeIcon.className = "fas fa-volume-down";
+            } else {
+                volumeIcon.className = "fas fa-volume-up";
+            }
+        }
+
+        function toggleMute() {
+            if (audio.volume > 0) {
+                prevVolume = audio.volume;
+                audio.volume = 0;
+            } else {
+                audio.volume = prevVolume || 0.5;
+            }
+            updateVolumeUI();
+        }
+
+        volumeSlider.addEventListener('input', (e) => {
+            audio.volume = parseFloat(e.target.value);
+            updateVolumeUI();
+        });
+
+        volumeIcon.addEventListener('click', toggleMute);
+
+        playBtn.addEventListener('click', () => {
+            if (audio.paused) audio.play();
+            else audio.pause();
+        });
+
+        audio.addEventListener('play', () => {
+            playBtn.innerHTML = '<i class="fas fa-pause"></i>';
+            musicBox.classList.add('playing');
+            document.body.classList.add('is-playing');
+        });
+
+        audio.addEventListener('pause', () => {
+            playBtn.innerHTML = '<i class="fas fa-play"></i>';
+            musicBox.classList.remove('playing');
+            document.body.classList.remove('is-playing');
+        });
+
+        // Горячие клавиши
+        window.addEventListener('keydown', (e) => {
+            if (!hasEntered) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    enterSite();
+                }
+                return;
+            }
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (audio.paused) audio.play();
+                else audio.pause();
+            } else if (e.key.toLowerCase() === 'm' || e.key.toLowerCase() === 'ь') {
+                toggleMute();
+            } else if (e.key === 'ArrowRight' && !isNaN(audio.duration)) {
+                audio.currentTime = Math.min(audio.duration, audio.currentTime + 5);
+            } else if (e.key === 'ArrowLeft') {
+                audio.currentTime = Math.max(0, audio.currentTime - 5);
+            }
+        });
+
+        // --- 5. ЖИВОЙ ВОСХОДЯЩИЙ ПЕПЕЛ ---
+        const canvas = document.getElementById('ashCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let animId = null;
+
+        const mouse = { x: -9999, y: -9999 };
+        if (supportsHover) {
+            window.addEventListener('mousemove', (e) => {
+                mouse.x = e.clientX;
+                mouse.y = e.clientY;
+            }, { passive: true });
+
+            window.addEventListener('mouseleave', () => {
+                mouse.x = -9999;
+                mouse.y = -9999;
+            });
+        }
+
+        function resize() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const particles = [];
+        const count = width < 600 ? 40 : 80;
+
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                size: Math.random() * 1.8 + 0.6,
+                speedY: Math.random() * 0.7 + 0.2,
+                speedX: (Math.random() - 0.5) * 0.4,
+                opacity: Math.random() * 0.6 + 0.15
+            });
+        }
+
+        function renderAsh() {
+            ctx.clearRect(0, 0, width, height);
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+
+                // Мягкое отталкивание от курсора
+                const dx = p.x - mouse.x;
+                const dy = p.y - mouse.y;
+                const distSq = dx * dx + dy * dy;
+                if (distSq < 8100 && distSq > 1) {
+                    const dist = Math.sqrt(distSq);
+                    const force = (90 - dist) / 90;
+                    p.x += (dx / dist) * force * 1.6;
+                    p.y += (dy / dist) * force * 1.6;
+                }
+
+                ctx.fillStyle = `rgba(220, 220, 230, ${p.opacity})`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                p.y -= p.speedY;
+                p.x += p.speedX;
+
+                if (p.y < -10) {
+                    p.y = height + 10;
+                    p.x = Math.random() * width;
+                }
+                if (p.x < -10) p.x = width + 10;
+                if (p.x > width + 10) p.x = -10;
+            }
+            animId = requestAnimationFrame(renderAsh);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                cancelAnimationFrame(animId);
+            } else {
+                renderAsh();
+            }
+        });
+
+        renderAsh();
+    </script>
+</body>
+</html>
